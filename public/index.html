@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AS Multiverse Lecture Downloader</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --card: #1a1d24;
+      --border: #2a2f3a;
+      --accent: #6c5ce7;
+      --accent-hover: #5a4bd1;
+      --text: #e8eaed;
+      --muted: #9aa0a6;
+      --success: #00b894;
+      --error: #ff6b6b;
+      --warn: #fdcb6e;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+    .container {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 40px 20px;
+    }
+    h1 {
+      font-size: 1.6rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+      letter-spacing: -0.02em;
+    }
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.95rem;
+      margin-bottom: 32px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px;
+      margin-bottom: 20px;
+    }
+    label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 8px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    input[type="text"], textarea {
+      width: 100%;
+      background: #12141a;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+      color: var(--text);
+      font-size: 0.95rem;
+      font-family: inherit;
+      transition: border-color 0.15s;
+    }
+    input[type="text"]:focus, textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+    textarea {
+      min-height: 90px;
+      resize: vertical;
+      font-family: ui-monospace, 'Cascadia Code', monospace;
+      font-size: 0.85rem;
+    }
+    .row { margin-bottom: 18px; }
+    .row:last-child { margin-bottom: 0; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 12px 22px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+      width: 100%;
+    }
+    .btn:hover { background: var(--accent-hover); }
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+    .btn-secondary {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .btn-secondary:hover { background: #22262e; }
+    .actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 8px;
+    }
+    .actions .btn { width: auto; flex: 1; }
+
+    /* progress */
+    .progress-wrap {
+      display: none;
+      margin-top: 20px;
+    }
+    .progress-wrap.active { display: block; }
+    .progress-bar {
+      height: 8px;
+      background: #12141a;
+      border-radius: 4px;
+      overflow: hidden;
+      margin-bottom: 8px;
+    }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), #a29bfe);
+      width: 0%;
+      transition: width 0.2s;
+      border-radius: 4px;
+    }
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    /* result */
+    .result {
+      display: none;
+      margin-top: 16px;
+      padding: 14px;
+      background: #12141a;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      font-size: 0.9rem;
+      word-break: break-all;
+    }
+    .result.show { display: block; }
+    .result .label { color: var(--muted); font-size: 0.8rem; margin-bottom: 4px; }
+    .result a { color: #74b9ff; }
+
+    .status {
+      margin-top: 14px;
+      font-size: 0.9rem;
+      min-height: 1.4em;
+    }
+    .status.error { color: var(--error); }
+    .status.ok { color: var(--success); }
+    .status.warn { color: var(--warn); }
+
+    details {
+      margin-top: 12px;
+    }
+    details summary {
+      cursor: pointer;
+      color: var(--muted);
+      font-size: 0.85rem;
+      user-select: none;
+    }
+    details[open] summary { margin-bottom: 10px; }
+
+    .hint {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+    footer {
+      margin-top: 40px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.8rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>AS Multiverse Downloader</h1>
+    <p class="subtitle">Paste a lecture URL → get the MP4. Tokens stay in your browser.</p>
+
+    <div class="card">
+      <div class="row">
+        <label>Lecture URL</label>
+        <input type="text" id="lectureUrl" placeholder="https://pww.sarkarkiiresult.online/watch?batchId=...&ChildId=..." />
+        <p class="hint">Any /watch?... link from the site works.</p>
+      </div>
+
+      <div class="row">
+        <label>Tokens (optional after first use)</label>
+        <textarea id="tokens" placeholder='Paste JSON cookies array or just the three tokens:
+accessToken=...
+pwAccessToken=...
+refreshToken=...'></textarea>
+        <p class="hint">Your exported cookies JSON works directly. Stored in localStorage.</p>
+      </div>
+
+      <div class="actions">
+        <button class="btn" id="btnResolve">Resolve Stream</button>
+        <button class="btn btn-secondary" id="btnDownload" disabled>Download MP4</button>
+      </div>
+
+      <div class="status" id="status"></div>
+
+      <div class="progress-wrap" id="progressWrap">
+        <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+        <div class="progress-meta">
+          <span id="progressText">0%</span>
+          <span id="progressSpeed"></span>
+        </div>
+      </div>
+
+      <div class="result" id="result">
+        <div class="label">Signed stream URL</div>
+        <a id="streamLink" href="#" target="_blank" rel="noopener"></a>
+        <div class="label" style="margin-top:10px">Filename</div>
+        <div id="filename"></div>
+      </div>
+    </div>
+
+    <details>
+      <summary>How it works / troubleshooting</summary>
+      <div class="card" style="margin-top:0; font-size:0.9rem; color:var(--muted)">
+        <p>1. Site uses short-lived signed URLs from <code>streamvideo.co.in</code>.</p>
+        <p>2. This tool calls the same play endpoint the official player uses, then proxies the download.</p>
+        <p>3. If resolve fails with “Domain not allowed” or “Unauthorized”, refresh your tokens from the browser (cookies).</p>
+        <p>4. Signed links expire quickly — download immediately after resolve.</p>
+        <p>5. Large files stream through the local proxy so the browser can show real progress.</p>
+      </div>
+    </details>
+
+    <footer>local tool · tokens never leave your machine except to the official endpoints</footer>
+  </div>
+
+  <script>
+    const $ = id => document.getElementById(id);
+    const lectureUrl = $('lectureUrl');
+    const tokensEl = $('tokens');
+    const btnResolve = $('btnResolve');
+    const btnDownload = $('btnDownload');
+    const status = $('status');
+    const result = $('result');
+    const streamLink = $('streamLink');
+    const filenameEl = $('filename');
+    const progressWrap = $('progressWrap');
+    const progressFill = $('progressFill');
+    const progressText = $('progressText');
+    const progressSpeed = $('progressSpeed');
+
+    let current = null; // { streamUrl, filename, title }
+
+    // restore tokens
+    const saved = localStorage.getItem('asm_tokens');
+    if (saved) tokensEl.value = saved;
+
+    tokensEl.addEventListener('change', () => {
+      localStorage.setItem('asm_tokens', tokensEl.value.trim());
+    });
+
+    function setStatus(msg, type = '') {
+      status.textContent = msg;
+      status.className = 'status ' + type;
+    }
+
+    function parseTokens(raw) {
+      raw = (raw || '').trim();
+      if (!raw) return {};
+
+      // full cookies JSON array
+      if (raw.startsWith('[')) {
+        try {
+          const arr = JSON.parse(raw);
+          const map = {};
+          arr.forEach(c => { map[c.name] = c.value; });
+          return {
+            accessToken: map.accessToken || '',
+            pwAccessToken: map.pwAccessToken || '',
+            refreshToken: map.refreshToken || '',
+            cookieHeader: arr.map(c => `${c.name}=${c.value}`).join('; ')
+          };
+        } catch (e) { /* fall through */ }
+      }
+
+      // key=value lines or single JWT-looking strings
+      const out = {};
+      raw.split(/\n|;/).forEach(line => {
+        const m = line.match(/^\s*(accessToken|pwAccessToken|refreshToken)\s*[=:]\s*(.+)\s*$/i);
+        if (m) out[m[1]] = m[2].trim();
+      });
+
+      // if user pasted only one long JWT, treat as accessToken
+      if (!out.accessToken && raw.startsWith('eyJ')) {
+        out.accessToken = raw;
+      }
+      return out;
+    }
+
+    btnResolve.addEventListener('click', async () => {
+      const url = lectureUrl.value.trim();
+      if (!url) {
+        setStatus('Paste a lecture URL first', 'error');
+        return;
+      }
+
+      btnResolve.disabled = true;
+      btnDownload.disabled = true;
+      result.classList.remove('show');
+      progressWrap.classList.remove('active');
+      setStatus('Resolving signed stream…');
+
+      try {
+        const tokens = parseTokens(tokensEl.value);
+        localStorage.setItem('asm_tokens', tokensEl.value.trim());
+
+        const res = await fetch('/api/resolve', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ lectureUrl: url, tokens })
+        });
+        const data = await res.json();
+
+        if (!res.ok || data.error) {
+          throw new Error(data.error || 'Resolve failed');
+        }
+
+        current = data;
+        streamLink.href = data.streamUrl;
+        streamLink.textContent = data.streamUrl.slice(0, 90) + '…';
+        filenameEl.textContent = data.filename;
+        result.classList.add('show');
+        btnDownload.disabled = false;
+        setStatus('Stream ready — download now (link expires soon)', 'ok');
+      } catch (err) {
+        setStatus(err.message, 'error');
+        current = null;
+      } finally {
+        btnResolve.disabled = false;
+      }
+    });
+
+    btnDownload.addEventListener('click', async () => {
+      if (!current) return;
+
+      btnDownload.disabled = true;
+      btnResolve.disabled = true;
+      progressWrap.classList.add('active');
+      progressFill.style.width = '0%';
+      progressText.textContent = '0%';
+      progressSpeed.textContent = '';
+      setStatus('Downloading…');
+
+      const dlUrl = `/api/download?url=${encodeURIComponent(current.streamUrl)}&filename=${encodeURIComponent(current.filename)}`;
+
+      try {
+        const res = await fetch(dlUrl);
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.error || `HTTP ${res.status}`);
+        }
+
+        const total = +res.headers.get('content-length') || 0;
+        const reader = res.body.getReader();
+        const chunks = [];
+        let received = 0;
+        const t0 = performance.now();
+
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          chunks.push(value);
+          received += value.length;
+
+          if (total) {
+            const pct = Math.min(100, (received / total) * 100);
+            progressFill.style.width = pct.toFixed(1) + '%';
+            progressText.textContent = pct.toFixed(1) + '%';
+          } else {
+            progressText.textContent = (received / 1048576).toFixed(1) + ' MB';
+          }
+
+          const elapsed = (performance.now() - t0) / 1000;
+          if (elapsed > 0.3) {
+            const speed = (received / 1048576) / elapsed;
+            progressSpeed.textContent = speed.toFixed(1) + ' MB/s';
+          }
+        }
+
+        const blob = new Blob(chunks, { type: 'video/mp4' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = current.filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(a.href);
+
+        progressFill.style.width = '100%';
+        progressText.textContent = '100%';
+        setStatus('Download complete', 'ok');
+      } catch (err) {
+        setStatus('Download failed: ' + err.message, 'error');
+      } finally {
+        btnDownload.disabled = false;
+        btnResolve.disabled = false;
+      }
+    });
+
+    // allow Enter on URL field
+    lectureUrl.addEventListener('keydown', e => {
+      if (e.key === 'Enter') btnResolve.click();
+    });
+  </script>
+</body>
+</html>
